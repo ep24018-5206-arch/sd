@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>お風呂管理カレンダー</title>
+    <style>
+        body {
+            font-family: "Helvetica Neue", Arial, sans-serif;
+            background-color: #f0f8ff;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        /* --- お風呂通知エリア --- */
+        #notification-area {
+            background-color: #ff7f50;
+            color: white;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            animation: pulse 2s infinite;
+            text-align: center;
+            width: 90%;
+            max-width: 600px;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 127, 80, 0.7); }
+            70% { transform: scale(1.02); box-shadow: 0 0 0 10px rgba(255, 127, 80, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 127, 80, 0); }
+        }
+
+        /* --- メインレイアウト（3カラム） --- */
+        .main-wrapper {
+            display: flex;
+            flex-direction: row; /* 横並び */
+            gap: 20px;
+            width: 100%;
+            max-width: 1000px;
+            justify-content: center;
+            align-items: flex-start;
+            flex-wrap: wrap; /* スマホで折り返し */
+        }
+
+        /* 共通パネルスタイル */
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            flex: 1;
+            min-width: 250px; /* 最小幅 */
+        }
+
+        .panel h3 {
+            margin-top: 0;
+            color: #444;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+
+        /* --- 左側：消耗品リスト --- */
+        .stock-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .stock-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .stock-btn {
+            padding: 5px 10px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: all 0.2s;
+            width: 80px;
+        }
+
+        .status-ok {
+            background-color: #d1f2eb;
+            color: #2ecc71;
+        }
+
+        .status-buy {
+            background-color: #fadbd8;
+            color: #e74c3c;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-3px); }
+            75% { transform: translateX(3px); }
+        }
+
+        /* --- 中央：カレンダー --- */
+        .calendar-container {
+            flex: 1.5; /* 真ん中を少し広く */
+            max-width: 400px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .header button {
+            background: none;
+            border: 1px solid #ccc;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            text-align: center;
+        }
+
+        .day-name { font-weight: bold; color: #666; padding: 5px 0; font-size: 0.9rem; }
+        .day-name:nth-child(7), .day:nth-child(7n) { color: blue; }
+        .day-name:nth-child(1), .day:nth-child(7n+1) { color: red; }
+
+        .day {
+            padding: 5px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            background-color: #fafafa;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            font-size: 1rem;
+        }
+        .day:hover { background-color: #e6e6e6; }
+        
+        .day.cleaned {
+            background-color: #d1f2eb;
+            border: 2px solid #2ecc71;
+            font-weight: bold;
+        }
+        .day.cleaned::after {
+            content: "済";
+            font-size: 0.7rem;
+            color: #2ecc71;
+        }
+        .day.today { border: 2px solid #ff7f50; }
+        .empty { cursor: default; background: none; }
+
+        /* --- 右側：天気と気温 --- */
+        .weather-info {
+            text-align: center;
+        }
+        .weather-icon { font-size: 3rem; margin: 10px 0; }
+        .temp-display { font-size: 2rem; font-weight: bold; color: #333; }
+        .temp-sub { font-size: 0.9rem; color: #666; }
+        .bath-advice {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #fff8e1;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #f57f17;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="notification-area">
+        ♨️ お風呂が沸きました
+    </div>
+
+    <div class="main-wrapper">
+        
+        <div class="panel">
+            <h3>🧴 消耗品チェック</h3>
+            <ul class="stock-list" id="stockList">
+                </ul>
+        </div>
+
+        <div class="panel calendar-container">
+            <div class="header">
+                <button id="prevBtn">＜</button>
+                <h2 id="monthYear"></h2>
+                <button id="nextBtn">＞</button>
+            </div>
+            
+            <div class="grid">
+                <div class="day-name">日</div><div class="day-name">月</div>
+                <div class="day-name">火</div><div class="day-name">水</div>
+                <div class="day-name">木</div><div class="day-name">金</div>
+                <div class="day-name">土</div>
+            </div>
+
+            <div id="calendar" class="grid"></div>
+        </div>
+
+        <div class="panel">
+            <h3>⛅ 今日の天気</h3>
+            <div class="weather-info" id="weatherContainer">
+                <div>読み込み中...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 設定：座標 (愛知県春日井市付近) ---
+        // 別の場所にする場合はGoogleマップ等で緯度経度を調べて書き換えてください
+        const LATITUDE = 35.25;
+        const LONGITUDE = 136.97;
+
+        // --- 1. カレンダー機能 ---
+        const calendarEl = document.getElementById('calendar');
+        const monthYearEl = document.getElementById('monthYear');
+        let currentDate = new Date();
+        const LOG_KEY = 'bath_cleaning_log';
+
+        function getLog() {
+            const log = localStorage.getItem(LOG_KEY);
+            return log ? JSON.parse(log) : {};
+        }
+
+        function saveLog(log) {
+            localStorage.setItem(LOG_KEY, JSON.stringify(log));
+        }
+
+        function renderCalendar(date) {
+            calendarEl.innerHTML = '';
+            const year = date.getFullYear();
+            const month = date.getMonth();
+            monthYearEl.textContent = `${year}年 ${month + 1}月`;
+
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const lastDay = new Date(year, month + 1, 0).getDate();
+            const logs = getLog();
+            const today = new Date();
+
+            for (let i = 0; i < firstDayIndex; i++) {
+                const e = document.createElement('div');
+                e.className = 'empty';
+                calendarEl.appendChild(e);
+            }
+
+            for (let i = 1; i <= lastDay; i++) {
+                const d = document.createElement('div');
+                d.className = 'day';
+                d.textContent = i;
+                const dateKey = `${year}-${month + 1}-${i}`;
+
+                if (i === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
+                    d.classList.add('today');
+                }
+                if (logs[dateKey]) {
+                    d.classList.add('cleaned');
+                }
+
+                d.addEventListener('click', () => {
+                    d.classList.toggle('cleaned');
+                    const currentLogs = getLog();
+                    if (d.classList.contains('cleaned')) {
+                        currentLogs[dateKey] = true;
+                    } else {
+                        delete currentLogs[dateKey];
+                    }
+                    saveLog(currentLogs);
+                });
+                calendarEl.appendChild(d);
+            }
+        }
+
+        document.getElementById('prevBtn').onclick = () => { currentDate.setMonth(currentDate.getMonth()-1); renderCalendar(currentDate); };
+        document.getElementById('nextBtn').onclick = () => { currentDate.setMonth(currentDate.getMonth()+1); renderCalendar(currentDate); };
+        
+        // --- 2. 消耗品リスト機能 ---
+        const STOCK_KEY = 'bath_stock_list';
+        const defaultItems = ["シャンプー", "コンディショナー", "ボディソープ", "お風呂洗剤", "スポンジ"];
+        const stockListEl = document.getElementById('stockList');
+
+        function getStock() {
+            const data = localStorage.getItem(STOCK_KEY);
+            // 初期データがない場合はデフォルトを使用
+            if (!data) {
+                let init = {};
+                defaultItems.forEach(item => init[item] = 'ok');
+                return init;
+            }
+            return JSON.parse(data);
+        }
+
+        function renderStock() {
+            const stocks = getStock();
+            stockListEl.innerHTML = '';
+            
+            // 定義順に表示したいので defaultItems を回す（追加アイテムがある場合は調整が必要）
+            defaultItems.forEach(name => {
+                const status = stocks[name] || 'ok';
+                const li = document.createElement('li');
+                li.className = 'stock-item';
+                
+                const label = document.createElement('span');
+                label.textContent = name;
+                
+                const btn = document.createElement('button');
+                btn.className = `stock-btn ${status === 'ok' ? 'status-ok' : 'status-buy'}`;
+                btn.textContent = status === 'ok' ? '在庫あり' : '買う！';
+                
+                btn.onclick = () => {
+                    // 状態トグル
+                    const newStatus = status === 'ok' ? 'buy' : 'ok';
+                    stocks[name] = newStatus;
+                    localStorage.setItem(STOCK_KEY, JSON.stringify(stocks));
+                    renderStock(); // 再描画
+                };
+
+                li.appendChild(label);
+                li.appendChild(btn);
+                stockListEl.appendChild(li);
+            });
+        }
+
+        // --- 3. 天気取得機能 (Open-Meteo API) ---
+        async function fetchWeather() {
+            const container = document.getElementById('weatherContainer');
+            try {
+                // 春日井市周辺の天気を取得
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${LATITUDE}&longitude=${LONGITUDE}&current_weather=true&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FTokyo`;
+                
+                const res = await fetch(url);
+                const data = await res.json();
+                
+                const current = data.current_weather;
+                const daily = data.daily;
+                
+                // 天気コードをアイコンに変換
+                const code = current.weathercode;
+                let icon = '☁️';
+                if (code <= 1) icon = '☀️';
+                else if (code <= 3) icon = '⛅';
+                else if (code <= 48) icon = '🌫️';
+                else if (code <= 67) icon = '☔';
+                else if (code <= 77) icon = '❄️';
+                else if (code >= 95) icon = '⚡';
+
+                // 入浴アドバイスロジック
+                const temp = current.temperature;
+                let advice = "いつもの温度でリラックス♪";
+                if (temp < 10) advice = "寒い日は41℃～42℃で温まろう！";
+                else if (temp > 28) advice = "暑い日は38℃～39℃でさっぱり！";
+
+                container.innerHTML = `
+                    <div class="weather-icon">${icon}</div>
+                    <div class="temp-display">${temp}℃</div>
+                    <div class="temp-sub">最高:${daily.temperature_2m_max[0]}℃ / 最低:${daily.temperature_2m_min[0]}℃</div>
+                    <div class="bath-advice">${advice}</div>
+                `;
+
+            } catch (e) {
+                container.innerHTML = `<div style="color:red; font-size:0.8rem;">天気情報を取得できませんでした。<br>ネット接続を確認してください。</div>`;
+            }
+        }
+
+        // --- 初期化実行 ---
+        renderCalendar(currentDate);
+        renderStock();
+        fetchWeather();
+
+    </script>
+</body>
+</html>
